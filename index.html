@@ -695,6 +695,7 @@ let redoStack = [];
 
 let currentScale = 1;
 let cropper = null;
+let isLoadingCanvas = false;
 
 /* =====================================================
    ELEMENT REFERENCES
@@ -744,10 +745,16 @@ canvas.renderAll();
 
 function saveCanvasState(){
 
-if(currentImageIndex < 0) return;
+if(currentImageIndex < 0 || isLoadingCanvas) return;
 
-images[currentImageIndex].canvasJson =
-JSON.stringify(canvas.toJSON());
+const editableObjects = canvas.getObjects()
+.filter(object => object.name !== "editorSource")
+.map(object => object.toObject(["name"]));
+
+images[currentImageIndex].canvasJson = JSON.stringify({
+ version:canvas.version,
+ objects:editableObjects
+});
 
 saveSession();
 
@@ -757,6 +764,7 @@ function loadCanvasState(index){
 
 if(index < 0) return;
 
+isLoadingCanvas = true;
 const imageObj = images[index];
 canvas.clear();
 
@@ -764,6 +772,7 @@ fabric.Image.fromURL(
 imageObj.originalData,
 (img)=>{
  if(!img){
+  isLoadingCanvas = false;
   clearCanvas();
   return;
  }
@@ -802,6 +811,7 @@ imageObj.originalData,
   canvas.discardActiveObject();
   canvas.requestRenderAll();
   historyRecording = true;
+  isLoadingCanvas = false;
   undoStack = [getCanvasSnapshot()];
   redoStack = [];
  };
@@ -923,6 +933,12 @@ hideLoading();
 ===================================================== */
 
 function loadImage(index){
+
+if(index < 0 || index >= images.length) return;
+
+if(currentImageIndex !== index && currentImageIndex >= 0){
+ saveCanvasState();
+}
 
 currentImageIndex = index;
 undoStack = [];
@@ -1327,8 +1343,11 @@ document.getElementById("brushSize");
 let historyRecording = true;
 
 function getCanvasSnapshot(){
- const data = canvas.toJSON(["name"]);
- return JSON.stringify(data);
+ if(isLoadingCanvas) return JSON.stringify({version:canvas.version,objects:[]});
+ const editableObjects = canvas.getObjects()
+  .filter(object => object.name !== "editorSource")
+  .map(object => object.toObject(["name"]));
+ return JSON.stringify({version:canvas.version,objects:editableObjects});
 }
 
 function saveHistory(){
@@ -1345,6 +1364,8 @@ function saveHistory(){
 canvas.on("object:added", saveHistory);
 canvas.on("object:modified", saveHistory);
 canvas.on("path:created", saveHistory);
+canvas.on("text:changed", ()=>{ saveCanvasState(); saveHistory(); });
+canvas.on("mouse:up", ()=>{ saveCanvasState(); });
 
 /* =====================================================
    UNDO
