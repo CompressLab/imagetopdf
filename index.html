@@ -1180,59 +1180,93 @@ triggerPdfRefresh();
    LOCAL STORAGE
 ===================================================== */
 
+const SESSION_DB = "imagePdfEditorDB";
+const SESSION_STORE = "sessions";
+
+function openSessionDatabase(){
+ return new Promise((resolve,reject)=>{
+  if(!window.indexedDB){ reject(new Error("IndexedDB unavailable")); return; }
+  const request = indexedDB.open(SESSION_DB,1);
+  request.onupgradeneeded = ()=>{
+   const db=request.result;
+   if(!db.objectStoreNames.contains(SESSION_STORE)) db.createObjectStore(SESSION_STORE);
+  };
+  request.onsuccess = ()=>resolve(request.result);
+  request.onerror = ()=>reject(request.error);
+ });
+}
+
+async function readSession(){
+ const db=await openSessionDatabase();
+ return new Promise((resolve,reject)=>{
+  const transaction=db.transaction(SESSION_STORE,"readonly");
+  const request=transaction.objectStore(SESSION_STORE).get("current");
+  request.onsuccess=()=>resolve(request.result||null);
+  request.onerror=()=>reject(request.error);
+  transaction.oncomplete=()=>db.close();
+ });
+}
+
+async function writeSession(){
+ const db=await openSessionDatabase();
+ return new Promise((resolve,reject)=>{
+  const transaction=db.transaction(SESSION_STORE,"readwrite");
+  transaction.objectStore(SESSION_STORE).put(images,"current");
+  transaction.oncomplete=()=>{db.close();resolve();};
+  transaction.onerror=()=>reject(transaction.error);
+ });
+}
+
+async function clearStoredSession(){
+ const db=await openSessionDatabase();
+ await new Promise((resolve,reject)=>{
+  const transaction=db.transaction(SESSION_STORE,"readwrite");
+  transaction.objectStore(SESSION_STORE).delete("current");
+  transaction.oncomplete=()=>{db.close();resolve();};
+  transaction.onerror=()=>reject(transaction.error);
+ });
+ localStorage.removeItem("imagePdfEditorSession");
+}
+
+let sessionSaveTimer=null;
+
 function saveSession(){
-
-try{
-
-localStorage.setItem(
-"imagePdfEditorSession",
-JSON.stringify(images)
-);
-
+ clearTimeout(sessionSaveTimer);
+ sessionSaveTimer=setTimeout(async ()=>{
+  try{
+   await writeSession();
+   const warning=document.getElementById("storageWarning");
+   if(warning) warning.style.display="none";
+  }catch(err){
+   console.warn("Could not save browser session",err);
+   const warning=document.getElementById("storageWarning");
+   if(warning){
+    warning.textContent="Could not save this editing session. Download the PDF before closing the page.";
+    warning.style.display="block";
+   }
+  }
+ },300);
 }
-catch(err){
- console.warn("Storage limit reached", err);
- const warning = document.getElementById("storageWarning");
- if(warning){
-  warning.textContent = "Session too large for browser storage. Download your PDF before closing this page.";
-  warning.style.display = "block";
+
+async function restoreSession(){
+ try{
+  let saved=await readSession();
+  if(!saved){
+   const legacy=localStorage.getItem("imagePdfEditorSession");
+   if(legacy){
+    try{ saved=JSON.parse(legacy); }catch(error){ console.error(error); }
+   }
+  }
+  if(Array.isArray(saved)&&saved.length){
+   images=saved;
+   renderThumbnailPanel();
+   loadImage(0);
+   if(!await readSession()) await writeSession();
+   localStorage.removeItem("imagePdfEditorSession");
+  }
+ }catch(err){
+  console.error("Could not restore browser session",err);
  }
-}
-
-}
-
-function restoreSession(){
-
-const saved =
-localStorage.getItem(
-"imagePdfEditorSession"
-);
-
-if(!saved){
-
-return;
-}
-
-try{
-
-images =
-JSON.parse(saved);
-
-renderThumbnailPanel();
-
-if(images.length){
-
-loadImage(0);
-
-}
-
-}
-catch(err){
-
-console.error(err);
-
-}
-
 }
 
 restoreSession();
@@ -1264,7 +1298,7 @@ btnClearAll.addEventListener("click", ()=>{
  currentPdfDocument = null;
  latestPdfBlob = null;
  latestPdfBytes = null;
- localStorage.removeItem("imagePdfEditorSession");
+ clearStoredSession().catch(error => console.error(error));
 });
 
 /* =====================================================
