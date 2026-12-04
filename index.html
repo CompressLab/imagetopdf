@@ -354,11 +354,14 @@ min-height:44px;
 
 /* Modern responsive application chrome */
 .appHeader{
- height:58px;
+ min-height:58px;
+ height:auto;
  display:flex;
  align-items:center;
  justify-content:space-between;
- padding:0 14px;
+ flex-wrap:wrap;
+ gap:8px;
+ padding:6px 14px;
  background:var(--panel);
  border-bottom:1px solid var(--border);
  z-index:600;
@@ -367,6 +370,21 @@ min-height:44px;
 .brand span{color:#64748b;font-size:13px;font-weight:600;text-transform:uppercase;}
 .headerActions{display:flex;align-items:center;gap:8px;}
 #imageUpload{display:none;}
+.exportGroup{flex-wrap:wrap;max-width:100%;}
+.exportGroup button,
+.exportGroup select,
+.exportGroup input[type="number"],
+.exportGroup input[type="text"]{
+ min-height:38px;
+ border:1px solid var(--border);
+ border-radius:6px;
+ background:var(--panel);
+ color:var(--text);
+}
+.exportGroup button{padding:0 10px;cursor:pointer;white-space:nowrap;font-weight:600;}
+.exportGroup select{padding:0 8px;min-width:118px;}
+.exportGroup input[type="number"]{width:68px;padding:0 8px;}
+.exportGroup input[type="text"]{width:110px;padding:0 8px;}
 .uploadButton,
 .toolbar button,
 .toolbar select,
@@ -430,17 +448,20 @@ min-height:44px;
 
 @media (max-width:768px){
 body{height:100dvh;}
-.appHeader{height:52px;padding:0 10px;}
+.appHeader{min-height:52px;height:auto;padding:6px 10px;}
 .brand{font-size:16px;}.brand span{display:inline;font-size:10px;}
-.headerActions{gap:6px}.uploadButton{min-height:40px;padding:0 10px;font-size:13px;}
+.headerActions{gap:6px;margin-left:auto}.uploadButton{min-height:40px;padding:0 10px;font-size:13px;}
+.exportGroup{order:3;flex:1 1 100%;padding-right:0;border-right:0;}
 .headerActions #btnToggleTheme{display:none;}
 .toolbar{height:58px;min-height:58px;max-height:58px;padding:7px 8px;align-items:center;overflow-x:auto;scrollbar-width:none;}
 .toolbar::-webkit-scrollbar{display:none;}
 .toolGroup{height:44px;border-right:0;padding-right:6px;}
+.exportGroup{height:auto;}
 .toolbar button,.uploadButton,.toolbar select,.toolbar input[type="number"],.toolbar input[type="text"]{min-height:44px;}
 .toolbar input[type="color"]{height:44px;width:44px;}
 .toolbar input[type="range"]{width:70px;height:44px;}
 .toolbar #fontSize{width:58px}.toolbar #fontFamily{min-width:104px}.toolbar #marginInput{width:58px}.toolbar #fileName{width:100px}.toolbar #pdfMode{min-width:130px}.toolbar #pdfQuality{min-width:85px;}
+.exportGroup #marginInput{width:58px}.exportGroup #fileName{width:100px}.exportGroup #pdfMode{min-width:130px}.exportGroup #pdfQuality{min-width:85px;}
 .panelToggle{display:none!important;}
 .layout{display:block;position:relative;flex:1;overflow:hidden;}
 .editorPanel{width:100%;height:100%;padding:8px 8px 76px;align-items:flex-start;overflow:auto;background-size:14px 14px;}
@@ -471,6 +492,16 @@ body{height:100dvh;}
 
 <header class="appHeader">
  <div class="brand"><strong>Image to PDF</strong><span>Editor</span></div>
+  <div class="toolGroup exportGroup" aria-label="PDF settings">
+  <button id="toggleImagesPanel" class="toolButton panelToggle">Images</button>
+  <button id="togglePreviewPanel" class="toolButton panelToggle">Preview</button>
+  <select id="pdfMode" title="Page format" aria-label="Page format"><option value="portrait">A4 Portrait</option><option value="landscape">A4 Landscape</option><option value="original">Original size</option></select>
+  <label class="checkControl"><input type="checkbox" id="fitToPage" checked> Fit</label>
+  <select id="pdfQuality" title="Export quality" aria-label="Export quality"><option value="1">Low</option><option value="2">Medium</option><option value="4" selected>High</option></select>
+  <input type="number" id="marginInput" value="10" min="0" title="Margin in mm" aria-label="Margin in mm">
+  <input type="text" id="fileName" value="document" placeholder="PDF name" aria-label="PDF filename">
+  <button id="btnGeneratePdf" class="toolButton exportButton">Download PDF</button>
+ </div>
  <div class="headerActions">
   <label class="uploadButton" for="imageUpload">Add images</label>
   <input type="file" id="imageUpload" multiple accept=".jpg,.jpeg,.png,.webp" />
@@ -517,16 +548,6 @@ body{height:100dvh;}
   <button id="btnClearAll" class="toolButton danger">Clear</button>
  </div>
 
- <div class="toolGroup exportGroup" aria-label="PDF settings">
-  <button id="toggleImagesPanel" class="toolButton panelToggle">Images</button>
-  <button id="togglePreviewPanel" class="toolButton panelToggle">Preview</button>
-  <select id="pdfMode" title="Page format" aria-label="Page format"><option value="portrait">A4 Portrait</option><option value="landscape">A4 Landscape</option><option value="original">Original size</option></select>
-  <label class="checkControl"><input type="checkbox" id="fitToPage" checked> Fit</label>
-  <select id="pdfQuality" title="Export quality" aria-label="Export quality"><option value="1">Low</option><option value="2">Medium</option><option value="4" selected>High</option></select>
-  <input type="number" id="marginInput" value="10" min="0" title="Margin in mm" aria-label="Margin in mm">
-  <input type="text" id="fileName" value="document" placeholder="PDF name" aria-label="PDF filename">
-  <button id="btnGeneratePdf" class="toolButton exportButton">Download PDF</button>
- </div>
 </div>
 
 <div class="layout">
